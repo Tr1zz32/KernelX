@@ -75,9 +75,18 @@ struct virtio_blk_hdr {
 static volatile uint8_t *g_base;
 static uint64_t g_capacity_sectors;
 static uint32_t g_version;
-__attribute__((aligned(4096))) static struct virtq_desc g_desc[QUEUE_SIZE];
-__attribute__((aligned(4096))) static struct virtq_avail g_avail;
-__attribute__((aligned(4096))) static struct virtq_used g_used;
+// Legacy (v1) expects ONE contiguous vring behind QueuePFN:
+// desc table, then avail ring, then used ring. Modern (v2) takes the
+// three addresses separately, so the same contiguous block works for both.
+struct virtq {
+    struct virtq_desc desc[QUEUE_SIZE];
+    struct virtq_avail avail;
+    struct virtq_used used;
+};
+__attribute__((aligned(4096))) static struct virtq g_vq;
+#define g_desc (g_vq.desc)
+#define g_avail (g_vq.avail)
+#define g_used (g_vq.used)
 static struct virtio_blk_hdr g_hdr;
 static uint8_t g_status_byte;
 static uint16_t g_last_used_idx;
@@ -186,7 +195,7 @@ int virtio_blk_init(uint64_t mmio_base)
         wr32(VIRTIO_MMIO_QUEUE_USED_HIGH, (uint32_t)((uintptr_t)&g_used >> 32));
         wr32(VIRTIO_MMIO_QUEUE_READY, 1);
     } else {
-        wr32(VIRTIO_MMIO_QUEUE_PFN, (uint32_t)((uintptr_t)g_desc >> 12));
+        wr32(VIRTIO_MMIO_QUEUE_PFN, (uint32_t)((uintptr_t)&g_vq >> 12));
     }
     wr32(VIRTIO_MMIO_STATUS,
          VIRTIO_STATUS_ACKNOWLEDGE | VIRTIO_STATUS_DRIVER | VIRTIO_STATUS_DRIVER_OK |
