@@ -23,6 +23,7 @@ struct fdt_header {
     uint32_t size_dt_struct;
 };
 
+const uint8_t *g_dtb_saved;
 static const uint8_t *g_struct;
 static const uint8_t *g_strings;
 static uint32_t g_struct_size;
@@ -64,6 +65,7 @@ static int starts_with(const char *s, const char *prefix)
 
 void fdt_init(const void *dtb)
 {
+    g_dtb_saved = (const uint8_t *)dtb;
     g_struct = NULL;
     g_strings = NULL;
     g_struct_size = 0;
@@ -137,7 +139,20 @@ int fdt_find_virtio_mmio(uint64_t *addr_out, uint64_t *size_out)
 
 void fdt_debug_dump(void)
 {
-    if (!g_struct) { uart_puts("FDT: sin struct\n"); return; }
+    if (!g_struct) {
+        uart_puts("FDT: sin struct, primeros bytes=");
+        // g_dtb_saved lo fija fdt_init aunque el magic falle
+        extern const uint8_t *g_dtb_saved;
+        if (g_dtb_saved) {
+            static const char hx[] = "0123456789abcdef";
+            for (int i = 0; i < 32; i++) {
+                uint8_t b = g_dtb_saved[i];
+                uart_putc(hx[b >> 4]); uart_putc(hx[b & 15]); uart_putc(' ');
+            }
+        } else uart_puts("(sin puntero)");
+        uart_putc('\n');
+        return;
+    }
     const uint8_t *p = g_struct;
     const uint8_t *end = g_struct + g_struct_size;
     int depth = 0;
