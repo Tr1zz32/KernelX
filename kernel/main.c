@@ -33,9 +33,9 @@ static void print_hex64(uint64_t v)
     }
 }
 
-void kernel_main(void)
+void kernel_main(const void *dtb_arg)
 {
-    const void *dtb = (const void *)(uintptr_t)boot_dtb_ptr;
+    const void *dtb = dtb_arg ? dtb_arg : (const void *)(uintptr_t)boot_dtb_ptr;
     uint64_t mmio_addr = 0;
     uint64_t mmio_size = 0;
     static uint8_t sector_buf[512];
