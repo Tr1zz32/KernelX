@@ -60,10 +60,15 @@ void kernel_main(const void *dtb_arg)
     print_hex64(mmio_size);
     uart_putc('\n');
 
-    if (virtio_blk_init(mmio_addr) != 0) {
-        uart_puts("virtio-blk: init fallo\n");
-        for (;;) {
-            __asm__ volatile("wfe");
+    {
+        int rc = virtio_blk_init(mmio_addr);
+        if (rc != 0) {
+            uart_puts("virtio-blk: init fallo rc=");
+            print_u64((uint64_t)(-(int64_t)rc));
+            uart_putc('\n');
+            for (;;) {
+                __asm__ volatile("wfe");
+            }
         }
     }
     uart_puts("virtio-blk: capacidad sectores=");
