@@ -75,9 +75,9 @@ struct virtio_blk_hdr {
 static volatile uint8_t *g_base;
 static uint64_t g_capacity_sectors;
 static uint32_t g_version;
-static struct virtq_desc g_desc[QUEUE_SIZE];
-static struct virtq_avail g_avail;
-static struct virtq_used g_used;
+__attribute__((aligned(4096))) static struct virtq_desc g_desc[QUEUE_SIZE];
+__attribute__((aligned(4096))) static struct virtq_avail g_avail;
+__attribute__((aligned(4096))) static struct virtq_used g_used;
 static struct virtio_blk_hdr g_hdr;
 static uint8_t g_status_byte;
 static uint16_t g_last_used_idx;
