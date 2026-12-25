@@ -50,7 +50,6 @@ struct virtq_avail {
     uint16_t flags;
     uint16_t idx;
     uint16_t ring[QUEUE_SIZE];
-    uint16_t used_event; // v2 only; legacy device ignores trailing field
 };
 
 struct virtq_used_elem {
@@ -62,7 +61,6 @@ struct virtq_used {
     uint16_t flags;
     uint16_t idx;
     struct virtq_used_elem ring[QUEUE_SIZE];
-    uint16_t avail_event; // v2 only
 };
 
 struct virtio_blk_hdr {
@@ -181,9 +179,9 @@ int virtio_blk_init(uint64_t mmio_base)
         g_desc[i].addr = 0; g_desc[i].len = 0; g_desc[i].flags = 0; g_desc[i].next = 0;
         g_avail.ring[i] = 0; g_used.ring[i].id = 0; g_used.ring[i].len = 0;
     }
-    g_avail.flags = 0; g_avail.idx = 0; g_avail.used_event = 0xffffU;
-    g_used.flags = 0; g_used.idx = 0; g_used.avail_event = 0xffffU;
-    g_last_used_idx = 0; g_next_avail_idx = 0;
+    g_avail.flags = 0; g_avail.idx = 0;
+        g_used.flags = 0; g_used.idx = 0;
+        g_last_used_idx = 0; g_next_avail_idx = 0;
     if (g_version == 2) {
         wr32(VIRTIO_MMIO_QUEUE_DESC_LOW, (uint32_t)(uintptr_t)&g_vq.desc[0]);
         wr32(VIRTIO_MMIO_QUEUE_DESC_HIGH, (uint32_t)((uintptr_t)&g_vq.desc[0] >> 32));
