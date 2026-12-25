@@ -49,6 +49,7 @@ void kernel_main(const void *dtb_arg)
     fdt_init(dtb);
     if (fdt_find_virtio_mmio(&mmio_addr, &mmio_size) != 0) {
         uart_puts("virtio-mmio: no encontrado en DTB\n");
+        fdt_debug_dump();
         for (;;) {
             __asm__ volatile("wfe");
         }

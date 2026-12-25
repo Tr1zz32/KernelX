@@ -1,4 +1,5 @@
 #include <fdt.h>
+#include <pl011.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -132,4 +133,37 @@ int fdt_find_virtio_mmio(uint64_t *addr_out, uint64_t *size_out)
         }
     }
     return -1;
+}
+
+void fdt_debug_dump(void)
+{
+    if (!g_struct) { uart_puts("FDT: sin struct\n"); return; }
+    const uint8_t *p = g_struct;
+    const uint8_t *end = g_struct + g_struct_size;
+    int depth = 0;
+    uart_puts("FDT dump size=");
+    { char b[11]; int i=0; unsigned v=g_struct_size; if(!v) b[i++]='0'; char t[11]; int j=0; while(v){t[j++]='0'+v%10;v/=10;} while(j) b[i++]=t[--j]; b[i]=0; uart_puts(b); }
+    uart_putc('\n');
+    while (p + 4 <= end && depth >= 0) {
+        uint32_t tag = be32(p); p += 4;
+        if (tag == FDT_BEGIN_NODE) {
+            const char *name = (const char *)p;
+            const uint8_t *q = (const uint8_t *)name;
+            while (q < end && *q) q++;
+            uart_puts("NODE d="); uart_putc('0'+depth); uart_puts(" ");
+            uart_puts(name[0]?name:"(root)"); uart_putc('\n');
+            p = align4(q + 1); depth++;
+        } else if (tag == FDT_END_NODE) { depth--; }
+        else if (tag == FDT_PROP) {
+            uint32_t len = be32(p); uint32_t no = be32(p+4);
+            uart_puts(" PROP "); uart_puts((const char *)(g_strings+no));
+            uart_puts(" len="); { char b[8]; int i=0; unsigned v=len; char t[8]; int j=0; if(!v)t[j++]='0'; while(v){t[j++]='0'+v%10;v/=10;} while(j)b[i++]=t[--j]; b[i]=0; uart_puts(b);} 
+            const uint8_t *val=p+8;
+            if (len>=4 && prop_is(no,"#address-cells")) { uart_puts(" val="); uart_putc('0'+be32(val)); }
+            if (len>=8 && prop_is(no,"reg")) { uart_puts(" reg32="); uart_putc('0'+(be32(val)>>28)); }
+            uart_putc('\n');
+            p = align4(val + len);
+        } else if (tag == FDT_END) break;
+        else if (tag != FDT_NOP) break;
+    }
 }
