@@ -295,3 +295,7 @@ uint32_t virtio_blk_dbg_queue_pfn(void) { return g_base ? rd32(VIRTIO_MMIO_QUEUE
 uint32_t virtio_blk_dbg_queue_num(void) { return g_base ? rd32(VIRTIO_MMIO_QUEUE_NUM) : 0; }
 uint64_t virtio_blk_dbg_vq_addr(void) { return (uint64_t)(uintptr_t)&g_vq; }
 uint16_t virtio_blk_dbg_avail_idx(void) { return g_avail.idx; }
+
+uint32_t virtio_blk_dbg_magic(void) { return g_base ? rd32(VIRTIO_MMIO_MAGIC) : 0; }
+uint32_t virtio_blk_dbg_devid(void) { return g_base ? rd32(VIRTIO_MMIO_DEVICE_ID) : 0; }
+uint32_t virtio_blk_dbg_devfeat(void) { return g_base ? rd32(VIRTIO_MMIO_DEVICE_FEATURES) : 0; }

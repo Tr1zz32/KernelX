@@ -101,6 +101,12 @@ void kernel_main(const void *dtb_arg)
         print_u64(virtio_blk_dbg_used_idx());
         uart_puts(" usedlen=");
         print_u64(virtio_blk_dbg_used_len());
+        uart_puts(" magic=");
+        print_hex64(virtio_blk_dbg_magic());
+        uart_puts(" devid=");
+        print_u64(virtio_blk_dbg_devid());
+        uart_puts(" devfeat=");
+        print_hex64(virtio_blk_dbg_devfeat());
         uart_puts(" pfn=");
         print_hex64(virtio_blk_dbg_queue_pfn());
         uart_puts(" qnum=");

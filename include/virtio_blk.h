@@ -18,5 +18,8 @@ uint32_t virtio_blk_dbg_queue_pfn(void);
 uint32_t virtio_blk_dbg_queue_num(void);
 uint64_t virtio_blk_dbg_vq_addr(void);
 uint16_t virtio_blk_dbg_avail_idx(void);
+uint32_t virtio_blk_dbg_magic(void);
+uint32_t virtio_blk_dbg_devid(void);
+uint32_t virtio_blk_dbg_devfeat(void);
 
 #endif
