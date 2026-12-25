@@ -50,7 +50,7 @@ struct virtq_avail {
     uint16_t flags;
     uint16_t idx;
     uint16_t ring[QUEUE_SIZE];
-    uint16_t used_event;
+    uint16_t used_event; // v2 only; legacy device ignores trailing field
 };
 
 struct virtq_used_elem {
@@ -62,7 +62,7 @@ struct virtq_used {
     uint16_t flags;
     uint16_t idx;
     struct virtq_used_elem ring[QUEUE_SIZE];
-    uint16_t avail_event;
+    uint16_t avail_event; // v2 only
 };
 
 struct virtio_blk_hdr {
@@ -286,3 +286,8 @@ uint32_t virtio_blk_dbg_status(void) { return g_base ? rd32(VIRTIO_MMIO_STATUS) 
 uint32_t virtio_blk_dbg_queue_max(void) { return g_base ? rd32(VIRTIO_MMIO_QUEUE_NUM_MAX) : 0; }
 uint16_t virtio_blk_dbg_used_idx(void) { return g_used.idx; }
 uint32_t virtio_blk_dbg_used_len(void) { return g_used.ring[0].len; }
+
+uint32_t virtio_blk_dbg_queue_pfn(void) { return g_base ? rd32(VIRTIO_MMIO_QUEUE_PFN) : 0; }
+uint32_t virtio_blk_dbg_queue_num(void) { return g_base ? rd32(VIRTIO_MMIO_QUEUE_NUM) : 0; }
+uint64_t virtio_blk_dbg_vq_addr(void) { return (uint64_t)(uintptr_t)&g_vq; }
+uint16_t virtio_blk_dbg_avail_idx(void) { return g_avail.idx; }

@@ -101,6 +101,14 @@ void kernel_main(const void *dtb_arg)
         print_u64(virtio_blk_dbg_used_idx());
         uart_puts(" usedlen=");
         print_u64(virtio_blk_dbg_used_len());
+        uart_puts(" pfn=");
+        print_hex64(virtio_blk_dbg_queue_pfn());
+        uart_puts(" qnum=");
+        print_u64(virtio_blk_dbg_queue_num());
+        uart_puts(" vq=");
+        print_hex64(virtio_blk_dbg_vq_addr());
+        uart_puts(" avidx=");
+        print_u64(virtio_blk_dbg_avail_idx());
         uart_puts(" status=");
         print_u64(virtio_blk_last_status());
         uart_putc('\n');
