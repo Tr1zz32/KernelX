@@ -25,13 +25,6 @@ _start:
     mov sp, x0
 
     mov x0, x20
-    cbz x0, 4f
-    str x0, [x19]
-    b 5f
-4:
-    movz x0, #0x4000, lsl #16
-    str x0, [x19]
-5:
     bl kernel_main
 
 3:

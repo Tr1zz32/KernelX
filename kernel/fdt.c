@@ -73,7 +73,7 @@ void fdt_init(const void *dtb)
     const uint8_t *base = (const uint8_t *)dtb;
     g_struct = base + be32(base + 8);
     g_strings = base + be32(base + 12);
-    g_struct_size = be32(base + 40);
+    g_struct_size = be32(base + 36);
 }
 
 int fdt_find_virtio_mmio(uint64_t *addr_out, uint64_t *size_out)
