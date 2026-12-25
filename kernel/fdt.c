@@ -108,6 +108,10 @@ int fdt_find_virtio_mmio(uint64_t *addr_out, uint64_t *size_out)
                 addr_cells = be32(val);
             } else if (depth == 1 && prop_is(nameoff, "#size-cells") && len >= 4) {
                 size_cells = be32(val);
+            } else if (depth == 2 && prop_is(nameoff, "compatible") && len >= 6 &&
+                       val[0] == 'v' && val[1] == 'i' && val[2] == 'r' && val[3] == 't' &&
+                       val[4] == 'i' && val[5] == 'o') {
+                in_virtio = 1;
             } else if (in_virtio && prop_is(nameoff, "reg")) {
                 uint32_t need = (addr_cells + size_cells) * 4U;
                 if (len < need) { p = align4(val + len); continue; }
