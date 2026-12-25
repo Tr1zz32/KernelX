@@ -91,7 +91,17 @@ void kernel_main(const void *dtb_arg)
         }
         uart_putc('\n');
     } else {
-        uart_puts("virtio-blk: lectura sector 0 fallo status=");
+        uart_puts("virtio-blk: lectura fallo ver=");
+        print_u64(virtio_blk_dbg_version());
+        uart_puts(" st=");
+        print_u64(virtio_blk_dbg_status());
+        uart_puts(" qmax=");
+        print_u64(virtio_blk_dbg_queue_max());
+        uart_puts(" usedidx=");
+        print_u64(virtio_blk_dbg_used_idx());
+        uart_puts(" usedlen=");
+        print_u64(virtio_blk_dbg_used_len());
+        uart_puts(" status=");
         print_u64(virtio_blk_last_status());
         uart_putc('\n');
     }

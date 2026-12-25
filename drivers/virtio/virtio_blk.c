@@ -271,3 +271,9 @@ uint64_t virtio_blk_capacity_sectors(void)
 {
     return g_capacity_sectors;
 }
+
+uint32_t virtio_blk_dbg_version(void) { return g_version; }
+uint32_t virtio_blk_dbg_status(void) { return g_base ? rd32(VIRTIO_MMIO_STATUS) : 0; }
+uint32_t virtio_blk_dbg_queue_max(void) { return g_base ? rd32(VIRTIO_MMIO_QUEUE_NUM_MAX) : 0; }
+uint16_t virtio_blk_dbg_used_idx(void) { return g_used.idx; }
+uint32_t virtio_blk_dbg_used_len(void) { return g_used.ring[0].len; }
