@@ -148,6 +148,13 @@ int virtio_blk_init(uint64_t mmio_base)
             wr32(VIRTIO_MMIO_STATUS, VIRTIO_STATUS_FAILED);
             return -3;
         }
+    } else if (g_version == 1) {
+        // Legacy: QueueNumMax aparte, features directas; ninguna obligatoria para blk.
+        wr32(VIRTIO_MMIO_DRIVER_FEATURES_SEL, 0);
+        wr32(VIRTIO_MMIO_DRIVER_FEATURES, 0);
+        (void)rd32(VIRTIO_MMIO_DEVICE_FEATURES);
+    } else {
+        return -3;
     }
     wr32(VIRTIO_MMIO_QUEUE_SEL, 0);
     if (rd32(VIRTIO_MMIO_QUEUE_NUM_MAX) < QUEUE_SIZE) {
@@ -169,6 +176,7 @@ int virtio_blk_init(uint64_t mmio_base)
          VIRTIO_STATUS_ACKNOWLEDGE | VIRTIO_STATUS_DRIVER | VIRTIO_STATUS_DRIVER_OK |
              (g_version == 2 ? VIRTIO_STATUS_FEATURES_OK : 0U));
     g_capacity_sectors = rd64_config(0);
+    if (g_capacity_sectors == 0) return -5;
     return 0;
 }
 

@@ -22,7 +22,6 @@ struct fdt_header {
     uint32_t size_dt_struct;
 };
 
-static const struct fdt_header *g_fdt;
 static const uint8_t *g_struct;
 static const uint8_t *g_strings;
 static uint32_t g_struct_size;
@@ -31,11 +30,6 @@ static uint32_t be32(const uint8_t *p)
 {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) |
            (uint32_t)p[3];
-}
-
-static uint64_t be64(const uint8_t *p)
-{
-    return ((uint64_t)be32(p) << 32) | (uint64_t)be32(p + 4);
 }
 
 static const uint8_t *align4(const uint8_t *p)
@@ -53,112 +47,82 @@ static int streq(const char *a, const char *b)
     return *a == *b;
 }
 
-static int prop_is(const uint8_t *prop, uint32_t nameoff, const char *want)
+static int prop_is(uint32_t nameoff, const char *want)
 {
-    const char *name = (const char *)(g_strings + nameoff);
-    (void)prop;
-    return streq(name, want);
+    return streq((const char *)(g_strings + nameoff), want);
+}
+
+static int starts_with(const char *s, const char *prefix)
+{
+    while (*prefix) {
+        if (*s != *prefix) return 0;
+        s++; prefix++;
+    }
+    return 1;
 }
 
 void fdt_init(const void *dtb)
 {
-    g_fdt = (const struct fdt_header *)dtb;
     g_struct = NULL;
     g_strings = NULL;
     g_struct_size = 0;
-    if (!dtb || be32((const uint8_t *)dtb) != FDT_MAGIC) {
-        return;
-    }
-    g_struct = (const uint8_t *)dtb + be32((const uint8_t *)dtb + 8);
-    g_strings = (const uint8_t *)dtb + be32((const uint8_t *)dtb + 12);
-    g_struct_size = be32((const uint8_t *)dtb + 40);
-    (void)g_fdt;
+    if (!dtb || be32((const uint8_t *)dtb) != FDT_MAGIC) return;
+    const uint8_t *base = (const uint8_t *)dtb;
+    g_struct = base + be32(base + 8);
+    g_strings = base + be32(base + 12);
+    g_struct_size = be32(base + 40);
 }
 
 int fdt_find_virtio_mmio(uint64_t *addr_out, uint64_t *size_out)
 {
-    const uint8_t *p;
-    const uint8_t *end;
-    uint32_t addr_cells = 2;
-    uint32_t size_cells = 2;
-    int found = 0;
+    if (!g_struct || !addr_out || !size_out) return -1;
+    const uint8_t *p = g_struct;
+    const uint8_t *end = g_struct + g_struct_size;
+    uint32_t addr_cells = 2, size_cells = 2;
     int depth = 0;
+    int in_virtio = 0;
 
-    if (!g_struct || !addr_out || !size_out) {
-        return -1;
-    }
-    p = g_struct;
-    end = g_struct + g_struct_size;
     while (p + 4 <= end) {
         uint32_t tag = be32(p);
         p += 4;
         if (tag == FDT_BEGIN_NODE) {
             const char *name = (const char *)p;
-            int is_virtio;
-            p = (const uint8_t *)name;
-            while (p < end && *p != 0) {
-                p++;
-            }
-            p = align4(p + 1);
+            const uint8_t *q = (const uint8_t *)name;
+            while (q < end && *q != 0) q++;
+            p = align4(q + 1);
             depth++;
-            is_virtio = (name[0] == 'v' && name[1] == 'i' && name[2] == 'r' &&
-                         name[3] == 't' && name[4] == 'i' && name[5] == 'o');
-            if (is_virtio && depth == 2) {
-                found = 1;
-            }
-            if (depth == 1) {
-                addr_cells = 2;
-                size_cells = 2;
+            if (depth == 1) { addr_cells = 2; size_cells = 2; in_virtio = 0; }
+            else if (depth == 2) {
+                in_virtio = starts_with(name, "virtio");
             }
         } else if (tag == FDT_END_NODE) {
+            if (depth == 2) in_virtio = 0;
             depth--;
-            if (depth < 0) {
-                break;
-            }
+            if (depth < 0) break;
         } else if (tag == FDT_PROP) {
-            uint32_t len;
-            uint32_t nameoff;
-            const uint8_t *val;
-            if (p + 8 > end) {
-                break;
-            }
-            len = be32(p);
-            nameoff = be32(p + 4);
-            val = p + 8;
-            if (prop_is(val, nameoff, "compatible") && found) {
-                // compatible: "virtio,mmio"
-                if (len >= 12 && val[0] == 'v' && val[1] == 'i' && val[2] == 'r' &&
-                    val[3] == 't' && val[4] == 'i' && val[5] == 'o') {
-                    // Seguir leyendo: el reg viene justo despues.
-                }
-            } else if (prop_is(val, nameoff, "#address-cells") && depth == 1 &&
-                       len >= 4) {
+            if (p + 8 > end) break;
+            uint32_t len = be32(p);
+            uint32_t nameoff = be32(p + 4);
+            const uint8_t *val = p + 8;
+            if (depth == 1 && prop_is(nameoff, "#address-cells") && len >= 4) {
                 addr_cells = be32(val);
-            } else if (prop_is(val, nameoff, "#size-cells") && depth == 1 && len >= 4) {
+            } else if (depth == 1 && prop_is(nameoff, "#size-cells") && len >= 4) {
                 size_cells = be32(val);
-            } else if (prop_is(val, nameoff, "reg") && found && len >= 4) {
-                uint32_t cells = addr_cells + size_cells;
-                uint32_t need = cells * 4U;
-                if (len >= need) {
-                    uint64_t addr = 0;
-                    uint64_t size = 0;
-                    uint32_t i;
-                    for (i = 0; i < addr_cells; i++) {
-                        addr = (addr << 32) | be32(val + i * 4U);
-                    }
-                    for (i = 0; i < size_cells; i++) {
-                        size = (size << 32) | be32(val + (addr_cells + i) * 4U);
-                    }
-                    *addr_out = addr;
-                    *size_out = size;
-                    return 0;
-                }
+            } else if (in_virtio && prop_is(nameoff, "reg")) {
+                uint32_t need = (addr_cells + size_cells) * 4U;
+                if (len < need) { p = align4(val + len); continue; }
+                uint64_t addr = 0, size = 0;
+                for (uint32_t i = 0; i < addr_cells; i++)
+                    addr = (addr << 32) | be32(val + i * 4U);
+                for (uint32_t i = 0; i < size_cells; i++)
+                    size = (size << 32) | be32(val + (addr_cells + i) * 4U);
+                *addr_out = addr;
+                *size_out = size;
+                return 0;
             }
             p = align4(val + len);
         } else if (tag == FDT_NOP) {
             continue;
-        } else if (tag == FDT_END) {
-            break;
         } else {
             break;
         }
