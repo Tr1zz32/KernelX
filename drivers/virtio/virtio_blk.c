@@ -178,7 +178,6 @@ int virtio_blk_init(uint64_t mmio_base)
     if (rd32(VIRTIO_MMIO_QUEUE_NUM_MAX) < QUEUE_SIZE) {
         return -4;
     }
-    wr32(VIRTIO_MMIO_QUEUE_NUM, QUEUE_SIZE);
     for (uint32_t i = 0; i < QUEUE_SIZE; i++) {
         g_desc[i].addr = 0; g_desc[i].len = 0; g_desc[i].flags = 0; g_desc[i].next = 0;
         g_avail.ring[i] = 0; g_used.ring[i].id = 0; g_used.ring[i].len = 0;
@@ -187,15 +186,21 @@ int virtio_blk_init(uint64_t mmio_base)
     g_used.flags = 0; g_used.idx = 0; g_used.avail_event = 0xffffU;
     g_last_used_idx = 0; g_next_avail_idx = 0;
     if (g_version == 2) {
-        wr32(VIRTIO_MMIO_QUEUE_DESC_LOW, (uint32_t)(uintptr_t)g_desc);
-        wr32(VIRTIO_MMIO_QUEUE_DESC_HIGH, (uint32_t)((uintptr_t)g_desc >> 32));
-        wr32(VIRTIO_MMIO_QUEUE_AVAIL_LOW, (uint32_t)(uintptr_t)&g_avail);
-        wr32(VIRTIO_MMIO_QUEUE_AVAIL_HIGH, (uint32_t)((uintptr_t)&g_avail >> 32));
-        wr32(VIRTIO_MMIO_QUEUE_USED_LOW, (uint32_t)(uintptr_t)&g_used);
-        wr32(VIRTIO_MMIO_QUEUE_USED_HIGH, (uint32_t)((uintptr_t)&g_used >> 32));
-        wr32(VIRTIO_MMIO_QUEUE_READY, 1);
+        wr32(VIRTIO_MMIO_QUEUE_DESC_LOW, (uint32_t)(uintptr_t)&g_vq.desc[0]);
+        wr32(VIRTIO_MMIO_QUEUE_DESC_HIGH, (uint32_t)((uintptr_t)&g_vq.desc[0] >> 32));
+        wr32(VIRTIO_MMIO_QUEUE_AVAIL_LOW, (uint32_t)(uintptr_t)&g_vq.avail);
+        wr32(VIRTIO_MMIO_QUEUE_AVAIL_HIGH, (uint32_t)((uintptr_t)&g_vq.avail >> 32));
+        wr32(VIRTIO_MMIO_QUEUE_USED_LOW, (uint32_t)(uintptr_t)&g_vq.used);
+        wr32(VIRTIO_MMIO_QUEUE_USED_HIGH, (uint32_t)((uintptr_t)&g_vq.used >> 32));
     } else {
+        // Legacy: PFN must be programmed BEFORE QueueNum. Writing PFN
+        // resets the queue in QEMU and clears QueueNum to 0, so
+        // QueueNum (below) has to be the last queue register written.
         wr32(VIRTIO_MMIO_QUEUE_PFN, (uint32_t)((uintptr_t)&g_vq >> 12));
+    }
+    wr32(VIRTIO_MMIO_QUEUE_NUM, QUEUE_SIZE);
+    if (g_version == 2) {
+        wr32(VIRTIO_MMIO_QUEUE_READY, 1);
     }
     wr32(VIRTIO_MMIO_STATUS,
          VIRTIO_STATUS_ACKNOWLEDGE | VIRTIO_STATUS_DRIVER | VIRTIO_STATUS_DRIVER_OK |
