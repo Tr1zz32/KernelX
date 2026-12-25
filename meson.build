@@ -61,7 +61,9 @@ inc = include_directories('include')
 kernel_sources = files(
     'boot/entry.S',
     'kernel/main.c',
+    'kernel/fdt.c',
     'drivers/uart/pl011.c',
+    'drivers/virtio/virtio_blk.c',
 )
 
 # Kernel ELF
