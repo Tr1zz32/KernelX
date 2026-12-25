@@ -76,7 +76,8 @@ void fdt_init(const void *dtb)
     g_struct_size = be32(base + 36);
 }
 
-int fdt_find_virtio_mmio(uint64_t *addr_out, uint64_t *size_out)
+int fdt_find_virtio_mmio_n(uint64_t *addr_out, uint64_t *size_out, unsigned want_index)
+
 {
     if (!g_struct || !addr_out || !size_out) return -1;
     const uint8_t *p = g_struct;
@@ -84,6 +85,7 @@ int fdt_find_virtio_mmio(uint64_t *addr_out, uint64_t *size_out)
     uint32_t addr_cells = 2, size_cells = 2;
     int depth = 0;
     int in_virtio = 0;
+    unsigned seen = 0;
 
     while (p + 4 <= end) {
         uint32_t tag = be32(p);
@@ -123,9 +125,13 @@ int fdt_find_virtio_mmio(uint64_t *addr_out, uint64_t *size_out)
                     addr = (addr << 32) | be32(val + i * 4U);
                 for (uint32_t i = 0; i < size_cells; i++)
                     size = (size << 32) | be32(val + (addr_cells + i) * 4U);
-                *addr_out = addr;
-                *size_out = size;
-                return 0;
+                if (seen == want_index) {
+                    *addr_out = addr;
+                    *size_out = size;
+                    return 0;
+                }
+                seen++;
+                in_virtio = 0;
             }
             p = align4(val + len);
         } else if (tag == FDT_NOP) {
@@ -181,4 +187,9 @@ void fdt_debug_dump(void)
         } else if (tag == FDT_END) break;
         else if (tag != FDT_NOP) break;
     }
+}
+
+int fdt_find_virtio_mmio(uint64_t *addr_out, uint64_t *size_out)
+{
+    return fdt_find_virtio_mmio_n(addr_out, size_out, 0);
 }

@@ -117,6 +117,15 @@ static int wait_used(uint16_t expect_idx)
     return 0;
 }
 
+int virtio_blk_probe(uint64_t mmio_base)
+{
+    volatile uint32_t *magic = (volatile uint32_t *)(uintptr_t)(mmio_base + VIRTIO_MMIO_MAGIC);
+    volatile uint32_t *devid = (volatile uint32_t *)(uintptr_t)(mmio_base + VIRTIO_MMIO_DEVICE_ID);
+    if (*magic != VIRTIO_MAGIC_VALUE) return -1;
+    if (*devid != VIRTIO_DEVICE_BLK) return -2;
+    return 0;
+}
+
 int virtio_blk_init(uint64_t mmio_base)
 {
     g_base = (volatile uint8_t *)(uintptr_t)mmio_base;

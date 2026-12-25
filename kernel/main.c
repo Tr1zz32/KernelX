@@ -47,7 +47,13 @@ void kernel_main(const void *dtb_arg)
     uart_putc('\n');
 
     fdt_init(dtb);
-    if (fdt_find_virtio_mmio(&mmio_addr, &mmio_size) != 0) {
+    // QEMU virt expone varios virtio-mmio; probar cada uno hasta hallar blk (devid=2).
+    for (unsigned idx = 0; idx < 32; idx++) {
+        uint64_t a = 0, z = 0;
+        if (fdt_find_virtio_mmio_n(&a, &z, idx) != 0) break;
+        if (virtio_blk_probe(a) == 0) { mmio_addr = a; mmio_size = z; break; }
+    }
+    if (mmio_addr == 0) {
         uart_puts("virtio-mmio: no encontrado en DTB\n");
         fdt_debug_dump();
         for (;;) {
