@@ -91,7 +91,9 @@ void kernel_main(const void *dtb_arg)
         }
         uart_putc('\n');
     } else {
-        uart_puts("virtio-blk: lectura sector 0 fallo\n");
+        uart_puts("virtio-blk: lectura sector 0 fallo status=");
+        print_u64(virtio_blk_last_status());
+        uart_putc('\n');
     }
 
     for (;;) {

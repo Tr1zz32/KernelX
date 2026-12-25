@@ -170,6 +170,13 @@ int virtio_blk_init(uint64_t mmio_base)
         return -4;
     }
     wr32(VIRTIO_MMIO_QUEUE_NUM, QUEUE_SIZE);
+    for (uint32_t i = 0; i < QUEUE_SIZE; i++) {
+        g_desc[i].addr = 0; g_desc[i].len = 0; g_desc[i].flags = 0; g_desc[i].next = 0;
+        g_avail.ring[i] = 0; g_used.ring[i].id = 0; g_used.ring[i].len = 0;
+    }
+    g_avail.flags = 0; g_avail.idx = 0; g_avail.used_event = 0xffffU;
+    g_used.flags = 0; g_used.idx = 0; g_used.avail_event = 0xffffU;
+    g_last_used_idx = 0; g_next_avail_idx = 0;
     if (g_version == 2) {
         wr32(VIRTIO_MMIO_QUEUE_DESC_LOW, (uint32_t)(uintptr_t)g_desc);
         wr32(VIRTIO_MMIO_QUEUE_DESC_HIGH, (uint32_t)((uintptr_t)g_desc >> 32));
@@ -202,12 +209,6 @@ static int virtio_blk_io(uint32_t type, uint64_t sector, void *buf)
     if (sector + 1 > g_capacity_sectors) {
         return -2;
     }
-    for (uint32_t i = 0; i < QUEUE_SIZE; i++) {
-        g_desc[i].addr = 0;
-        g_desc[i].len = 0;
-        g_desc[i].flags = 0;
-        g_desc[i].next = 0;
-    }
     g_hdr.type = type;
     g_hdr.reserved = 0;
     g_hdr.sector = sector;
@@ -232,7 +233,9 @@ static int virtio_blk_io(uint32_t type, uint64_t sector, void *buf)
 
     g_avail.ring[g_next_avail_idx % QUEUE_SIZE] = head;
     g_next_avail_idx = (uint16_t)(g_next_avail_idx + 1U);
+    __asm__ volatile("dsb sy" ::: "memory");
     g_avail.idx = g_next_avail_idx;
+    __asm__ volatile("dsb sy" ::: "memory");
 
     mmio_barrier();
     wr32(VIRTIO_MMIO_QUEUE_NOTIFY, 0);
@@ -257,6 +260,11 @@ int virtio_blk_read(uint64_t sector, void *buf)
 int virtio_blk_write(uint64_t sector, const void *buf)
 {
     return virtio_blk_io(VIRTIO_BLK_T_OUT, sector, (void *)buf);
+}
+
+uint8_t virtio_blk_last_status(void)
+{
+    return g_status_byte;
 }
 
 uint64_t virtio_blk_capacity_sectors(void)
