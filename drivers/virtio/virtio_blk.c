@@ -167,10 +167,9 @@ int virtio_blk_init(uint64_t mmio_base)
             return -3;
         }
     } else if (g_version == 1) {
-        // Legacy: QueueNumMax aparte, features directas; ninguna obligatoria para blk.
-        wr32(VIRTIO_MMIO_DRIVER_FEATURES_SEL, 0);
+        // Legacy v1: no hay *_SEL registers; features directas en 0x010/0x020.
+        // No aceptamos ninguna feature (blk no requiere ninguna obligatoria).
         wr32(VIRTIO_MMIO_DRIVER_FEATURES, 0);
-        (void)rd32(VIRTIO_MMIO_DEVICE_FEATURES);
     } else {
         return -3;
     }
