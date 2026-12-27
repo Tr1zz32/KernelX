@@ -11,6 +11,16 @@ project(
     ],
 )
 
+if get_option('pl011')
+    add_project_arguments('-DCONFIG_PL011', language: 'c')
+endif
+
+if get_option('kernel_debug')
+    add_project_arguments('-DKERNEL_DEBUG', language: 'c')
+endif
+if get_option('tests')
+    add_project_arguments('-DCONFIG_TESTS', language: 'c')
+endif
 # Target architecture
 target_arch = 'aarch64-none-elf'
 
@@ -35,6 +45,8 @@ common_flags = [
     '-Wall',
     '-Wextra',
     '-Wpedantic',
+    '-mgeneral-regs-only', 
+    '-mstrict-align',
 ]
 
 add_project_arguments(
@@ -64,7 +76,27 @@ kernel_sources = files(
     'kernel/fdt.c',
     'drivers/uart/pl011.c',
     'drivers/virtio/virtio_blk.c',
+    'tests/test_virtio_blk.c',
+    'fs/vfs.c',
+    'fs/kfs1/kfs1.c',
+    'kernel/std/memcpy.S',
+    'kernel/std/memset.S',
+    'kernel/printk.c',
+    'kernel/kmalloc.c',
+    'fs/claude/relativefs/relativefs.c',
 )
+# mkfs.relativefs: corre en tu Linux, sin los args del kernel
+hostcc = find_program('cc')   # omite esta línea si ya la tienes
+
+custom_target('mkfs.relativefs',
+  input: 'tools/mkfs.relativefs.c',
+  output: 'mkfs.relativefs',
+  depfile: 'mkfs.relativefs.d',
+  command: [hostcc, '-O2', '-Wall',
+            '-idirafter', meson.project_source_root() / 'include',
+            '-MD', '-MF', '@DEPFILE@',
+            '@INPUT@', '-o', '@OUTPUT@'],
+  build_by_default: true)
 
 # Kernel ELF
 executable(
@@ -74,4 +106,3 @@ executable(
     link_language: 'c',
     install: false,
 )
-

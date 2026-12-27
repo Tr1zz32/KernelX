@@ -1,7 +1,6 @@
     .section .text.boot
     .global _start
     .type _start, %function
-
 _start:
     // Con -kernel ELF, QEMU puede entrar con x0=0; el boot protocol Linux
     // (imagen raw) si deja el DTB en x0. Guardar x0 y, si viene en cero,
@@ -13,7 +12,6 @@ _start:
 
     ldr x0, =__bss_start
     ldr x1, =__bss_end
-
 1:
     cmp x0, x1
     b.hs 2f
@@ -30,7 +28,6 @@ _start:
 3:
     wfe
     b 3b
-
     .section .data.boot_dtb, "aw", @progbits
     .global boot_dtb_ptr
     .type boot_dtb_ptr, %object

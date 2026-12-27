@@ -1,0 +1,6 @@
+# meson_options.txt
+
+option('pl011', type: 'boolean', value: true)
+option('kernel_debug', type: 'boolean', value: true)
+option('framebuffer', type: 'boolean', value: false)
+option('tests', type: 'boolean', value: true)
